@@ -1,0 +1,6 @@
+
+LEVEL6 {The Salvage Yard}
+
+IGMDIR {
+The Salvage Yard can only be reached from a planet in Planets: TEOS.
+} T Shown to someone who opens the module from a BBS menu

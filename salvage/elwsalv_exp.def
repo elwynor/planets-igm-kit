@@ -1,0 +1,5 @@
+; Filename: elwsalv_exp.def
+LIBRARY ELWSALV.DLL
+; The Salvage Yard, an IGM for Planets TEOS - (C) 2026 Elwynor Technologies
+EXPORTS
+	_init__elwsalv=init__elwsalv	@1

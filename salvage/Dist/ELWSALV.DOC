@@ -1,0 +1,30 @@
+          _____       __                          __  __               __
+         / ___/____ _/ /   ______ _____ ____      \ \/ /___ __________/ /
+         \__ \/ __ `/ / | / / __ `/ __ `/ _ \      \  / __ `/ ___/ __  /
+        ___/ / /_/ / /| |/ / /_/ / /_/ /  __/      / / /_/ / /  / /_/ /
+       /____/\__,_/_/ |___/\__,_/\__, /\___/      /_/\__,_/_/   \__,_/
+                                /____/
+
+                                  Version 1.0
+                            By: Elwynor Technologies
+                    Copyright (C) 2026 Elwynor Technologies
+
+The Salvage Yard is an IGM (add-on game) for Planets: The Exploration of Space.
+Players sell cargo there, one deal a day.  It is the example of the Planets IGM
+kit, and works in the Major BBS / Worldgroup module and in the doors for Linux
+and Windows.
+
+Needs    the Planets module RTSPTEOS, version 2.1 or later
+
+Install  Copy ELWSALV.DLL, elwsalv.msg and elwsalv.mdf to the BBS directory and
+         restart the BBS.  No menu page is needed.  In Planets open the sysop
+         editor, (I)GMs on the planets, and choose a planet, a line and "The
+         Salvage Yard".
+
+Uses     igm1 of the trader's record, for "one deal a day"
+
+Remove   Empty its line in the sysop editor, then delete the three files.
+
+Free software under the GNU Affero General Public License, version 3 or later;
+see LICENSE.txt.  The source is in the Planets IGM kit, salvage/salvage.c and
+igmmod.c:  https://github.com/elwynor/planets-igm-kit

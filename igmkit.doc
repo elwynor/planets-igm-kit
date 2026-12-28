@@ -1,0 +1,413 @@
+                      Planets: The Exploration of Space
+                                  IGM Kit
+
+      Original developer: Robinson Technologies (RTS), Seth Able Robinson
+                 Copyright (C) 1992-2026 Elwynor Technologies
+
+
+An IGM (In Game Module) is an add-on game that players enter from a planet's
+menu.  With this kit you write one in C.  One source file is meant to serve
+both kinds of Planets:
+
+  * the doors for Linux and Windows (64 bit), version 2.1 or later: igmhost.c
+    makes it a program;
+  * the Major BBS / Worldgroup module RTSPTEOS, version 2.1 or later: igmmod.c
+    makes it a module of its own, for The Major BBS 10, Worldgroup 3.2 and
+    Worldgroup 2.  See section 9.
+
+The DOS door runs DOS add-ons as it always did.  This kit does not make them,
+and it is not for Pascal.
+
+
+Contents
+
+1.0  License
+2.0  What is in the kit
+3.0  Build and install the example
+4.0  Writing an IGM
+5.0  The functions
+6.0  What an IGM may change
+7.0  Text and colours
+8.0  How the door runs an IGM (also for IGMs without this kit)
+9.0  The module
+10.0 Before you release
+
+
+1.0  License
+
+The kit is free software under the GNU Affero General Public License, version
+3 or (at your option) any later version; see LICENSE.  An IGM built with it
+contains the kit's code, so it has to be released under the same license, with
+its source.
+
+
+2.0  What is in the kit
+
+  kit/               what every IGM uses; you do not change it
+    teosigm.h        the interface: all an IGM needs to include
+    teosrec.h        the game's records, byte for byte as on the disk
+    teosrul.c, .h    the rules about what may be changed
+    igmhost.c        turns your source into a door program
+    igmmod.c         turns your source into a BBS module; the module's
+                     init__ routine is here
+    build.sh         builds with gcc or clang on Linux, and a Windows program
+                     too if MinGW-w64 is installed
+    build.bat        builds with Visual Studio on Windows
+    lib/             import libraries of the Planets module (v10, wg32, wg2)
+
+  salvage/           the example, "The Salvage Yard"; every IGM has a folder
+                     like this one beside kit/
+    salvage.c        the game itself, the same for the door and the module
+    igmname.h        the module's names, its init__ routine among them
+    elwsalv.*        the module's project, make file and headers
+    Dist/            the module's release files: .DOC, .MSG, .MDF, ZIPs
+
+
+3.0  Build and install the example
+4.0  Writing an IGM
+5.0  The functions
+6.0  What an IGM may change
+7.0  Text and colours
+8.0  How the door runs an IGM (also for IGMs without this kit)
+9.0  The module
+10.0 Before you release
+
+
+1.0  License
+
+The kit is free software under the GNU Affero General Public License, version
+3 or (at your option) any later version; see LICENSE.  An IGM built with it
+contains the kit's code, so it has to be released under the same license, with
+its source.
+
+
+2.0  What is in the kit
+
+  teosigm.h          the interface: all an IGM needs to include
+  teosrec.h          the game's records, byte for byte as on the disk
+  teosrul.c, .h      the rules about what may be changed
+  igmhost.c          turns your source into a door program
+  build.sh           builds with gcc or clang on Linux, and a Windows program
+                     too if MinGW-w64 is installed
+  build.bat          builds with Visual Studio on Windows
+  salvage/salvage.c  the example, "The Salvage Yard"
+
+For the module:
+
+  igmmod.c           turns your source into a BBS module
+  lib/v10, lib/wg32, lib/wg2
+                     import libraries of the Planets module
+  salvage/igmname.h  the names of the example's module, ELWSALV
+  salvage/ELWSALV.*  its .MDF, .MSG, .H, project and make file
+
+
+3.0  Build and install the example
+
+  Linux:     kit/build.sh salvage/salvage.c
+  Windows:   kit\build.bat salvage\salvage.c
+             (in the "x64 Native Tools Command Prompt" of Visual Studio)
+
+Put the program in a directory below the game, for instance igms.  Run
+PLANCFG, choose (I)GM Control, go to a planet with ] and select an empty line.
+
+  Name       Salvage Yard
+  Path       igms/salvage *          (Windows: igms\salvage.exe *)
+
+The * becomes the caller's node number.  A command of up to 120 characters
+fits.  PLANCFG shows a ? beside an entry whose program it cannot find.
+
+Players must enter the game through start.sh or start.bat, which run the IGM.
+To try it by yourself:  ./start.sh 0 -local   or   start.bat 0 -local
+
+To remove an IGM delete its line in PLANCFG, then its program.
+
+
+4.0  Writing an IGM
+
+Do not write a program with a main() that asks and waits.  Write functions
+that are called when something happens, and that return at once:
+
+  enter(mem)         a caller has come in: greet him, show the menu
+  input(mem, line)   he typed a line and pressed Enter
+  gone(mem)          the visit is over, for whatever reason
+
+enter and input return TEOSIGM_STAY to wait for the next line or TEOSIGM_LEAVE
+to go back to the game.  The smallest IGM:
+
+  #include "teosigm.h"
+
+  static INT enter(VOID *mem)
+  {
+      teosigm_say("`c  `9Anybody there? `%");
+      return (TEOSIGM_STAY);
+  }
+
+  static INT input(VOID *mem, const CHAR *line)
+  {
+      teosigm_sayln("  `9Just an echo.");
+      return (TEOSIGM_LEAVE);
+  }
+
+  struct teosigm_def teosigm_game = {
+      TEOSIGM_API, "Echo Cave", 0, enter, input, NULL
+  };
+
+The rules that keep one source good for both the doors and the module:
+
+  * mem is yours: as many bytes as teosigm_game says, set to zero, one block
+    for each visit.  Keep everything there that has to last from one line to
+    the next, above all which question is on the screen.  Do not use global
+    or static variables for it: in the module many callers share them.
+  * Never wait, sleep, loop for long, or read keys.  In the module the whole
+    BBS stands still until you return.
+  * Use the functions of teosigm.h for everything that concerns the game.  Do
+    not open its files.
+  * Input is a line, at most 79 characters, without the Enter.  Check it.
+  * After a long text the caller gets a [MORE] by himself, also when you leave
+    with text on the screen.
+  * Save at once when something is won or lost.  Do not save it up for the end:
+    callers hang up.  gone() is only for freeing memory you took yourself; no
+    teosigm_ function may be called there.
+  * Keep to C89: declarations at the top of a block, no // comments.
+  * LONG has 32 bits everywhere but is not always a "long".  Print it with
+    %ld and a cast:  sprintf(s, "%ld", (long)me.gold);
+    The compiler for The Major BBS 10 warns about sprintf, strcpy, strcat and
+    sscanf.  The example does without them.
+  * say(), mail() and news() never use your text as a format: % needs no care.
+
+
+5.0  The functions
+
+The caller's trader
+
+  INT teosigm_me()                       his number, 1 to 200
+  GBOOL teosigm_trader(&me)              fetch a fresh copy of his record
+  GBOOL teosigm_save(&me)                store what you changed in the copy
+  const CHAR *teosigm_error()            why something returned FALSE
+  LONG teosigm_room(&me)                 how many cargo holds are empty
+
+teosigm_save compares with the copy that teosigm_trader last gave you, and
+stores the fields that differ.  Always fetch, change and save in one go, not
+across two input lines: the game may have changed the record meanwhile, and
+then the save is refused.  A save is all or nothing.  When it returns FALSE
+nothing was stored: fetch again before you try anything else.
+
+The galaxy, to look at only
+
+  INT teosigm_planets()                  how many planets there are
+  INT teosigm_traders()                  how many traders there are
+  GBOOL teosigm_planet(n, &planet)       struct t_plan_rec
+  GBOOL teosigm_other(n, &pub)           another trader, as others see him
+  GBOOL teosigm_item(n, &item)           struct t_c1; item n is cargo[n - 1]
+  GBOOL teosigm_ship(n, &ship)           struct t_ship_rec
+
+Numbers start at 1.  FALSE means there is no such planet, trader and so on:
+always check, there are gaps.
+
+Reaching others
+
+  GBOOL teosigm_mail(to, text)           a letter to trader number "to"
+  GBOOL teosigm_news(text)               an item in today's news
+
+A letter comes from the name in teosigm_game.  In one visit 20 letters and 5
+news items are possible, 2000 characters each.  \n starts a new line; long
+lines are wrapped.
+
+Screen and other things
+
+  teosigm_say(text)                      show text
+  teosigm_sayln(text)                    show text and start a new line
+  LONG teosigm_random(n)                 0 to n - 1
+  LONG teosigm_timeleft()                seconds the caller has left
+  teosigm_pget(out, field, sizeof(out))  a string of a record as a C string
+  teosigm_pset(field, sizeof(field), s)  the other way round
+
+The strings in the records are not C strings: the first byte is the length.
+Use the last two functions for them.
+
+
+6.0  What an IGM may change
+
+Only the caller's own trader, and there only these fields, within these
+limits.  A save with anything else is refused as a whole.
+
+  gold (credits in hand), bank           0 to 2,000,000,000
+  exp                                    -999,999,999 to 2,000,000,000
+  fighter, shields, holds, torp, power   from 0 to what the ship holds:
+                                         max_fighters, max_shields, max_holds,
+                                         max_torp, max_reactor
+  cargo[]                                from 0; new cargo needs empty holds,
+                                         and no more than max of the item if
+                                         that is not 0
+  max_fighters, max_shields, max_holds   0 to 999,999,999
+  max_torp                               0 to 127
+  max_reactor, path (jumps left today)   0 to 9,999
+  jumps_per_day                          0 to 999
+  ship_odds, akills, mkills, nkills      0 to 99
+  ship_model, ship_look                  text
+  man1 (the ship's name), man2, man3     text
+  planet                                 an existing planet; his course is
+                                         cleared
+  quest                                  0 to 10
+  org                                    0 neutral, 1 Alliance, 2 Maraken
+  male, nice, blacklisted, cloaked       0 or 1
+  cloak_level                            0 to 1,000
+  kicked_out                             0 to 100: above 0 he is put out of
+                                         the game when he comes back
+  igm1 to igm7, igm9                     any value
+
+Text may not hold control characters, | or `.
+
+Protected are his names, on_now, busy, deleted, last_day_on, hour_on,
+minute_on, cartel, flight, and the fields the game keeps for itself.
+
+igm1 to igm7 are set to 0 every game day: use them for "once a day".  igm9
+stays until the trader is deleted.  There are only these eight, and all IGMs of
+a game share them.  Say in your documentation which ones you use, and let the
+sysop choose if you can.
+
+
+7.0  Text and colours
+
+In say, sayln, mail and news a ` and one more character changes the colour:
+
+  `1 blue       `5 purple       `9 light blue     `$ yellow
+  `2 green      `6 brown        `0 light green    `% white
+  `3 cyan       `7 grey         `! light cyan     `* black
+  `4 red        `8 dark grey    `@ light red      `# pink
+  `b red, blinking              `r0 to `r7 background
+
+  `c  clears the screen (say only)       `\  starts a new line, as \n does
+
+Other codes are dropped.  Take care with text a player typed: it may hold such
+codes too.  Line drawing and other characters above 127 are those of code page
+437; the door changes them for callers who use UTF-8.
+
+
+8.0  How the door runs an IGM
+
+You need this only to write an IGM without this kit, in any language, or to
+find a fault.  It is the same on Linux and Windows.
+
+  1. The player chooses the IGM.  The game stores his trader and writes three
+     files in its directory:
+       INFO.<node>     for its own return.  Do not change it.
+       IGMX.<node>     what the IGM needs to know
+       DO<node>.CMD    the command from PLANCFG, * replaced
+  2. It ends with exit code 254.  The start script calls igmrun <node>.
+  3. igmrun takes the trader's session lock and runs the command in the game's
+     directory, on the caller's connection.
+  4. When the command ends the script starts the game again, which goes on
+     where the player was.  The exit code of an IGM does not matter, except
+     126 and 127: could not start.
+  5. If the IGM is still there two minutes after the caller's time is up,
+     igmrun ends it and everything it started.
+
+IGMX.<node> holds lines of the form key=value, in any order:
+
+  version=2                 of this description
+  node, trader, planet      numbers
+  gamedir                   the game's directory
+  seconds_left              time for the IGM.  End before it is over.
+  ansi                      1 if the caller has ANSI colours
+  charset                   cp437 or utf8: what to send
+  transport                 stdio: standard input and output
+                            socket: the socket in handle, already connected
+                            and inherited.  It is a telnet connection: remove
+                            telnet commands, send 255 twice.
+  handle                    the socket, a number
+  locks=glock1              the locks described below
+  session_locked=1          igmrun holds the session lock for you
+
+The locks, in the game's directory.  On Linux they are flock() exclusive
+locks, on Windows files opened without sharing, unless noted:
+
+  ON<trader>.LCK            the trader is in use.  Held while he plays.
+  GAME.LCK                  held from reading a record until it is written.
+                            Never while waiting for the player.
+  PORT.LCK                  held while a data file is open.  On Windows a lock
+                            (LockFileEx) on its first byte.
+
+Take GAME.LCK first, then PORT.LCK.  A trader is record number trader (from 1)
+of TRADER.DAT, 689 bytes, struct t_user_rec.  Write it in place, and only
+bytes you mean to change.  The game brings nonsense back into its limits when
+it returns, but it cannot know what was meant.
+
+Add-ons are not possible for callers on a serial line, and when the game was
+not started by its start script.  The player is told so.
+
+
+9.0  The module
+
+For The Major BBS and Worldgroup an IGM is a module of its own, with its own
+DLL.  It needs the Planets module RTSPTEOS, version 2.1 or later.  Your source
+stays as it is: built without TEOSIGM_DOOR, teosigm.h takes its types from the
+BBS's GCOMM.H, and igmmod.c registers the module and calls enter, input and
+gone.  The last three functions in teosigm.h are for igmmod.c alone.
+
+Make a module of your IGM
+
+  1. Choose a name of up to 8 letters and digits that no other module has.
+     Copy the directory salvage, beside the original, and in the copy rename
+     the ELWSALV files and replace ELWSALV, elwsalv and salvage inside them.
+     Keep the copy beside kit/.  Give the .vcxproj a new ProjectGuid.
+  2. igmname.h: IGM_INIT is init__ and the name in small letters.  IGM_TITLE is
+     what the audit trail shows at start-up.
+  3. .MDF: the module's name as sysops see it.  Keep these lines:
+       UNCONDITIONAL       the BBS loads a module without a menu page only
+       INTERNAL            with these
+       Requires: RTSPTEOS
+  4. .MSG: only IGMDIR, shown to someone who gets there without the game.  You
+     may add your own messages and options at the end.
+
+Build it
+
+  The Major BBS 10   Put the kit's directory into src\isv of the development
+                     tree and build the .vcxproj with its solution directory
+                     set to the top of the tree, for instance
+                       msbuild elwsalv.vcxproj /p:Configuration=Release
+                         /p:Platform=Win32 /p:SolutionDir=C:\V10\
+                     (one line; the path ends in \).  The DLL is then in the
+                     Release directory of the tree.  The project is set to the
+                     tools of Visual Studio 2026 (v145).  For Visual Studio 2022
+                     add /p:PlatformToolset=v143, or change it in the project.
+  Worldgroup 3.2     In the directory of the example, in the environment of
+  Worldgroup 2       the Worldgroup developer's kit:  make -fELWSALV.MAK
+                     The make file looks for the kit in ..\kit.
+
+Install it
+
+  Copy the .DLL, and the .MSG and .MDF from Dist, to the BBS directory and
+  restart the BBS.  The
+  order in which the BBS loads the modules does not matter.  In Planets, sysop
+  editor, (I)GMs on the planets, choose a planet, a line and the IGM.  If it
+  is not in the list, the audit trail has the reason: the name in teosigm_game
+  is taken, or the kit is of another version.
+
+  The game stores that name, up to 25 characters, with the planet.  Change it
+  in a later version of your IGM and the sysop has to place it again.
+
+What is different from the door
+
+  * All callers share one program.  A loop that does not end stops the whole
+    BBS, and a wild pointer can bring it down: nothing protects the BBS from a
+    faulty IGM.  Try it as a door first.
+  * mem is limited to 65,535 bytes, on Worldgroup 2 better a few thousand, and
+    large arrays do not belong on the stack there.
+  * The caller edits his line with the BBS's own means, and notices of the BBS
+    may appear between your lines.
+  * After three minutes without a key the visit ends, as in the door.
+  * While a [MORE] is up, further text waits, up to 30,000 characters; what is
+    beyond that is lost.
+  * Do not call BBS functions from the IGM if you also want it as a door.
+
+
+10.0 Before you release
+
+  [ ] It never waits, and keeps nothing about a caller in globals.
+  [ ] Every teosigm_save has its answer checked before you say "sold".
+  [ ] You tried it with an empty line, a very long line, and a hang-up at every
+      question.
+  [ ] Two callers at once.
+  [ ] Your documentation names the igm fields you use.
+  [ ] The source and the license are in the archive.

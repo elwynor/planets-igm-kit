@@ -1,0 +1,4 @@
+# Every file is stored and checked out byte for byte: DOS line ends (CRLF) for the files the BBS tools, DOS and
+# Windows read, Unix line ends (LF) for build.sh.
+* -text
+*.lib binary
